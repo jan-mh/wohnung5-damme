@@ -58,7 +58,7 @@ header p{margin:4px 0 0;font-size:15px}
 </style>
 <canvas id="map" aria-label="Grundriss mit aktueller Position"></canvas>
 <div id="hint" role="status"></div>
-<div id="bar"><div id="rooms"></div><p>Möbel, Böden und Fliesen sind Beispiele, die Umgebung ist vereinfacht nachgebaut.</p></div>
+<div id="bar"><div id="rooms"></div><p>Fliesen nach Baustand. Möbel und Holzböden sind Beispiele, die Umgebung ist vereinfacht nachgebaut.</p></div>
 
 <style>
 #load{position:fixed;inset:0;background:var(--brick);color:#fff;display:grid;place-content:center;gap:14px;text-align:left;transition:opacity .6s}
@@ -69,6 +69,7 @@ header p{margin:4px 0 0;font-size:15px}
 </style>
 <div id="load"><b>Wohnung 5</b><span id="ltext">Räume werden geladen</span><i><span id="lbar"></span></i></div>
 
+<script>addEventListener('error',e=>{if(/WebGL/i.test(e.message||''))document.getElementById('ltext').textContent='Dieser Browser zeigt keine 3D-Grafik an. Bitte in Safari, Chrome oder Firefox auf einem anderen Gerät öffnen.'});</script>
 <script type="importmap">{"imports":{"three":"./three.module.min.js","three/addons/loaders/GLTFLoader.js":"./GLTFLoader.js","three/addons/controls/OrbitControls.js":"./OrbitControls.js","three/addons/objects/Reflector.js":"./Reflector.js"}}</script>
 <script type="module">
 import * as T from 'three';
@@ -104,14 +105,14 @@ function size(){const w=vw=innerWidth,h=vh=innerHeight-$('bar').offsetHeight+1;v
 addEventListener('resize',size);
 
 // ---- Laden mit echtem Fortschritt
-const files={'model.json':1280628,'lm_A.webp':514176,'lm_B.webp':614544,'lm_C.webp':804160,'pano.jpg':264046,'env.json':3374671,'lm_E.webp':664006,'nav.json':0,'path.json':0};
+const files={'model.json':1326050,'lm_A.webp':451490,'lm_B.webp':484746,'lm_C.webp':646910,'pano.jpg':264046,'env.json':5535355,'lm_E.webp':750414,'nav.json':0,'path.json':0};
 const total=Object.values(files).reduce((a,b)=>a+b,0); let got=0;
 const klein=matchMedia('(pointer:coarse)').matches; // Handys und Tablets bekommen kleinere Lichtbilder
 const PARTS={"env.json": 2, "model.json": 1};
 async function get(f){if(!PARTS[f]) return load(f);
  const b=new Blob(await Promise.all(Array.from({length:PARTS[f]},(_,i)=>load(f.replace('.json','.'+i+'.bin')))));
  return new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).blob()}
-async function load(f){const r=await fetch((klein?f.replace(/^(lm_.)\.webp/,'$1_m.webp'):f)+'?v=3'); if(!r.ok) throw Error(f+' '+r.status); const rd=r.body.getReader(), c=[];
+async function load(f){const r=await fetch((klein?f.replace(/^(lm_.)\.webp/,'$1_m.webp'):f)+'?v=5'); if(!r.ok) throw Error(f+' '+r.status); const rd=r.body.getReader(), c=[];
  for(;;){const {done,value}=await rd.read(); if(done) break; c.push(value); got+=value.length; $('lbar').style.width=Math.min(100,got/total*100)+'%'}
  return new Blob(c)}
 // Bilder bewusst ueber <img>: ImageBitmap-Texturen bleiben in manchen Safari-Versionen schwarz
@@ -130,7 +131,7 @@ async function boot(){
   if(p.name.startsWith('Glas')){o.material=new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.05,depthWrite:false,fog:false});continue}
   if(src.name==='Spiegel'){o.visible=false;continue}
   const at=grp==='O'||grp==='D'?'C':grp;
-  if(!cache[key]){const m=src.clone(); m.side=two.includes(src.name)?T.DoubleSide:T.FrontSide; m.lightMap=lm[at]; m.lightMapIntensity=Math.PI; m.dithering=true; m.fog=false; if(src.name==='Klinker') m.color.setScalar(.62); m.envMapIntensity=src.metalness>.5?1.25:.55;
+  if(!cache[key]){const m=src.clone(); m.side=two.includes(src.name)?T.DoubleSide:T.FrontSide; m.lightMap=lm[at]; m.lightMapIntensity=Math.PI; m.dithering=true; m.fog=false; if(src.name==='Klinker') m.color.setRGB(.74,.81,.78); if(/RAL|Anthrazit/.test(src.name)){m.color.r*=1.09;m.color.b*=.94} m.envMapIntensity=src.metalness>.5?1.25:.55;
    if(m.map) m.map.anisotropy=8;
    m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <lights_fragment_maps>',lit(T.ShaderChunk.lights_fragment_maps,' * vec3( 0.965, 1.0, 1.06 )')
      .replace('iblIrradiance += getIBLIrradiance( geometryNormal );','')).replace('#include <opaque_fragment>','outgoingLight = clamp( outgoingLight, vec3( 0.0 ), vec3( 60.0 ) );\n#include <opaque_fragment>')};
